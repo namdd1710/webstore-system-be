@@ -16,25 +16,28 @@ export class MongooseRefreshTokenRepository extends RefreshTokenRepository {
   }
 
   async consume(tokenHash: string, userId: string, at: Date): Promise<boolean> {
-    const result = await this.tokens.updateOne(
-      { tokenHash, userId, revokedAt: null, expiresAt: { $gt: at } },
-      { $set: { revokedAt: at } },
-    ).exec();
+    const result = await this.tokens
+      .updateOne(
+        { tokenHash, userId, revokedAt: null, expiresAt: { $gt: at } },
+        { $set: { revokedAt: at } },
+      )
+      .exec();
     return result.modifiedCount === 1;
   }
 
   async revoke(tokenHash: string, userId: string): Promise<void> {
-    await this.tokens.updateOne(
-      { tokenHash, userId, revokedAt: null },
-      { $set: { revokedAt: new Date() } },
-    ).exec();
+    await this.tokens
+      .updateOne({ tokenHash, userId, revokedAt: null }, { $set: { revokedAt: new Date() } })
+      .exec();
   }
 
   async revokeForUsers(userIds: string[]): Promise<void> {
     if (!userIds.length) return;
-    await this.tokens.updateMany(
-      { userId: { $in: userIds }, revokedAt: null },
-      { $set: { revokedAt: new Date() } },
-    ).exec();
+    await this.tokens
+      .updateMany(
+        { userId: { $in: userIds }, revokedAt: null },
+        { $set: { revokedAt: new Date() } },
+      )
+      .exec();
   }
 }

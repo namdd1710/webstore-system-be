@@ -18,13 +18,23 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   }
 
   validate(payload: AccessPayload): AuthenticatedAdmin {
-    if (payload.tokenType !== 'access' || !/^[a-f\d]{24}$/i.test(payload.sub) ||
-      typeof payload.email !== 'string' || typeof payload.jti !== 'string' ||
-      typeof payload.exp !== 'number' || !Array.isArray(payload.roles) ||
+    if (
+      payload.tokenType !== 'access' ||
+      !/^[a-f\d]{24}$/i.test(payload.sub) ||
+      typeof payload.email !== 'string' ||
+      typeof payload.jti !== 'string' ||
+      typeof payload.exp !== 'number' ||
+      !Array.isArray(payload.roles) ||
       !Array.isArray(payload.permissions) ||
-      ![...payload.roles, ...payload.permissions].every((value) => typeof value === 'string')) {
+      ![...payload.roles, ...payload.permissions].every((value) => typeof value === 'string')
+    ) {
       throw new UnauthorizedException('Invalid access token');
     }
-    return { id: payload.sub, email: payload.email, roles: payload.roles, permissions: payload.permissions };
+    return {
+      id: payload.sub,
+      email: payload.email,
+      roles: payload.roles,
+      permissions: payload.permissions,
+    };
   }
 }

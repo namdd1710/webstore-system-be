@@ -5,7 +5,7 @@ export type AuditLogDocument = HydratedDocument<AuditLog>;
 
 @Schema({ collection: 'audit_logs', timestamps: true })
 export class AuditLog {
-  @Prop({ type: Types.ObjectId, ref: 'AdminUser', required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'AdminUser', required: true })
   userId!: Types.ObjectId;
 
   @Prop({ type: String, required: true })
@@ -14,7 +14,7 @@ export class AuditLog {
   @Prop({ type: String, required: true })
   resource!: string;
 
-  @Prop({ type: Types.ObjectId, required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true })
   resourceId!: Types.ObjectId;
 
   @Prop({ type: MongooseSchema.Types.Mixed, default: {} })

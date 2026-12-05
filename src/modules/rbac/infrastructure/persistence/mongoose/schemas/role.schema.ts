@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, Schema as MongooseSchema, Types } from 'mongoose';
 import { Permission } from './permission.schema';
 
 export type RoleDocument = HydratedDocument<Role>;
@@ -15,7 +15,7 @@ export class Role {
   @Prop({ type: String, default: '' })
   description!: string;
 
-  @Prop({ type: [{ type: Types.ObjectId, ref: Permission.name }], default: [] })
+  @Prop({ type: [{ type: MongooseSchema.Types.ObjectId, ref: Permission.name }], default: [] })
   permissionIds!: Types.ObjectId[];
 
   @Prop({ type: Boolean, default: false })

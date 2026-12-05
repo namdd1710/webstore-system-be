@@ -11,10 +11,10 @@ describe('hasRequiredPermissions', () => {
       hasRequiredPermissions({ permissions: ['theme:read'] }, ['theme:read', 'theme:update']),
     ).toBe(false);
     expect(
-      hasRequiredPermissions(
-        { permissions: ['theme:read', 'theme:update'] },
-        ['theme:read', 'theme:update'],
-      ),
+      hasRequiredPermissions({ permissions: ['theme:read', 'theme:update'] }, [
+        'theme:read',
+        'theme:update',
+      ]),
     ).toBe(true);
   });
 

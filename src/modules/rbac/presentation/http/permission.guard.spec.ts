@@ -8,9 +8,16 @@ import type { PermissionPrincipal } from '../../domain/permission-policy';
 import { PermissionGuard } from './permission.guard';
 
 function context(principal?: PermissionPrincipal, override?: string[]) {
-  class Controller { handler() {} }
+  class Controller {
+    handler() {}
+  }
   RequirePermissions('theme:read', 'theme:update')(Controller);
-  if (override) RequirePermissions(...override)(Controller.prototype, 'handler', Object.getOwnPropertyDescriptor(Controller.prototype, 'handler')!);
+  if (override)
+    RequirePermissions(...override)(
+      Controller.prototype,
+      'handler',
+      Object.getOwnPropertyDescriptor(Controller.prototype, 'handler')!,
+    );
   return {
     getHandler: () => Controller.prototype.handler,
     getClass: () => Controller,
@@ -25,10 +32,16 @@ describe('PermissionGuard', () => {
     expect(guard.canActivate(context({ roles: ['super_admin'], permissions: [] }))).toBe(true);
   });
   it('allows users holding all required permission slugs', () => {
-    expect(guard.canActivate(context({ roles: ['editor'], permissions: ['theme:read', 'theme:update'] }))).toBe(true);
+    expect(
+      guard.canActivate(
+        context({ roles: ['editor'], permissions: ['theme:read', 'theme:update'] }),
+      ),
+    ).toBe(true);
   });
   it('throws Forbidden when any required permission is missing', () => {
-    expect(() => guard.canActivate(context({ roles: ['admin'], permissions: ['theme:read'] }))).toThrow(ForbiddenException);
+    expect(() =>
+      guard.canActivate(context({ roles: ['admin'], permissions: ['theme:read'] })),
+    ).toThrow(ForbiddenException);
   });
   it('throws Forbidden for a missing principal', () => {
     expect(() => guard.canActivate(context())).toThrow(ForbiddenException);

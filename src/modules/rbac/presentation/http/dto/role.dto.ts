@@ -1,9 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsMongoId, IsString, Length, Matches, MaxLength, ValidateIf } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsMongoId,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 
-const trim = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value;
-const slug = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim().toLowerCase() : value;
+const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+const slug = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim().toLowerCase() : value;
 
 export class CreateRoleDto {
   @ApiProperty({ example: 'Support' })
@@ -55,7 +66,10 @@ export class UpdateRoleDto {
   @MaxLength(1000)
   description?: string;
 
-  @ApiPropertyOptional({ type: [String], description: 'Replacing permissions revokes affected refresh tokens' })
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Replacing permissions revokes affected refresh tokens',
+  })
   @ValidateIf((_object, value) => value !== undefined)
   @IsArray()
   @ArrayMaxSize(500)

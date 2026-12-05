@@ -18,7 +18,8 @@ export class MongooseRbacRepository extends RbacRepository {
   async listPermissions(): Promise<PermissionRecord[]> {
     const permissions = await this.permissions.find().sort({ group: 1, order: 1, slug: 1 }).exec();
     return permissions.map((permission) => ({
-      ...permission.toObject(), _id: permission._id.toString(),
+      ...permission.toObject(),
+      _id: permission._id.toString(),
     }));
   }
 
@@ -49,9 +50,9 @@ export class MongooseRbacRepository extends RbacRepository {
 
   async updateRole(id: string, input: UpdateRole): Promise<RoleRecord | null> {
     try {
-      const role = await this.roles.findByIdAndUpdate(
-        id, { $set: input }, { new: true, runValidators: true },
-      ).exec();
+      const role = await this.roles
+        .findByIdAndUpdate(id, { $set: input }, { new: true, runValidators: true })
+        .exec();
       return role ? this.toRecord(role) : null;
     } catch (error) {
       this.rethrowDuplicate(error);
@@ -63,7 +64,11 @@ export class MongooseRbacRepository extends RbacRepository {
   }
 
   private toRecord(role: RoleDocument): RoleRecord {
-    return { ...role.toObject(), _id: role._id.toString(), permissionIds: role.permissionIds.map(String) };
+    return {
+      ...role.toObject(),
+      _id: role._id.toString(),
+      permissionIds: role.permissionIds.map(String),
+    };
   }
 
   private rethrowDuplicate(error: unknown): never {

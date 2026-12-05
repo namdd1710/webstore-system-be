@@ -30,7 +30,7 @@ export class AuthService {
 
   async login(email: string, password: string, context: RequestContext) {
     const user = await this.users.findByEmail(email.trim().toLowerCase());
-    const valid = await compare(password, user?.passwordHash ?? await this.dummyHash);
+    const valid = await compare(password, user?.passwordHash ?? (await this.dummyHash));
     if (!valid || !user || user.status !== 'active' || Buffer.byteLength(password, 'utf8') > 72) {
       throw new UnauthorizedException('Invalid email or password');
     }
@@ -38,7 +38,11 @@ export class AuthService {
     await this.users.recordLogin(user._id, at);
     user.lastLoginAt = at;
     await this.audit.log({
-      userId: user._id, action: 'auth.login', resource: 'admin_user', resourceId: user._id, ...context,
+      userId: user._id,
+      action: 'auth.login',
+      resource: 'admin_user',
+      resourceId: user._id,
+      ...context,
     });
     return this.issueSession(user, context);
   }
@@ -49,23 +53,37 @@ export class AuthService {
     const consumed = await this.tokens.consume(this.tokenHash(rawToken), payload.sub, new Date());
     if (!consumed) throw new UnauthorizedException('Refresh token expired or revoked');
     const user = await this.users.findById(payload.sub);
-    if (!user || user.status !== 'active') throw new UnauthorizedException('Admin account unavailable');
+    if (!user || user.status !== 'active')
+      throw new UnauthorizedException('Admin account unavailable');
     await this.audit.log({
-      userId: user._id, action: 'auth.refresh', resource: 'admin_user', resourceId: user._id, ...context,
+      userId: user._id,
+      action: 'auth.refresh',
+      resource: 'admin_user',
+      resourceId: user._id,
+      ...context,
     });
     return this.issueSession(user, context);
   }
 
-  async logout(userId: string, rawToken: string | undefined, context: RequestContext): Promise<void> {
+  async logout(
+    userId: string,
+    rawToken: string | undefined,
+    context: RequestContext,
+  ): Promise<void> {
     if (rawToken) await this.tokens.revoke(this.tokenHash(rawToken), userId);
     await this.audit.log({
-      userId, action: 'auth.logout', resource: 'admin_user', resourceId: userId, ...context,
+      userId,
+      action: 'auth.logout',
+      resource: 'admin_user',
+      resourceId: userId,
+      ...context,
     });
   }
 
   async me(userId: string) {
     const user = await this.users.findById(userId);
-    if (!user || user.status !== 'active') throw new UnauthorizedException('Admin account unavailable');
+    if (!user || user.status !== 'active')
+      throw new UnauthorizedException('Admin account unavailable');
     return this.publicUser(user, await this.rbac.resolveAccess(user.roleIds));
   }
 
@@ -82,13 +100,21 @@ export class AuthService {
       ),
     ]);
     await this.tokens.create({
-      userId: user._id, tokenHash: this.tokenHash(refreshToken),
-      device: context.userAgent?.slice(0, 128), ip: context.ipAddress,
-      userAgent: context.userAgent, expiresAt: new Date(Date.now() + REFRESH_TTL_SECONDS * 1000),
+      userId: user._id,
+      tokenHash: this.tokenHash(refreshToken),
+      device: context.userAgent?.slice(0, 128),
+      ip: context.ipAddress,
+      userAgent: context.userAgent,
+      expiresAt: new Date(Date.now() + REFRESH_TTL_SECONDS * 1000),
     });
     return {
       refreshToken,
-      response: { accessToken, tokenType: 'Bearer', expiresIn: ACCESS_TTL_SECONDS, user: this.publicUser(user, access) },
+      response: {
+        accessToken,
+        tokenType: 'Bearer',
+        expiresIn: ACCESS_TTL_SECONDS,
+        user: this.publicUser(user, access),
+      },
     };
   }
 
@@ -97,15 +123,23 @@ export class AuthService {
     return { ...profile, ...access };
   }
 
-  private tokenHash(token: string): string { return createHash('sha256').update(token).digest('hex'); }
+  private tokenHash(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
+  }
 
   private async verifyRefresh(token: string): Promise<RefreshPayload> {
     try {
       const payload = await this.jwt.verifyAsync<RefreshPayload>(token, {
-        secret: this.secrets.refreshSecret, algorithms: ['HS256'],
+        secret: this.secrets.refreshSecret,
+        algorithms: ['HS256'],
       });
-      if (payload.tokenType !== 'refresh' || !/^[a-f\d]{24}$/i.test(payload.sub) ||
-        typeof payload.jti !== 'string' || typeof payload.exp !== 'number') throw new Error('Invalid claims');
+      if (
+        payload.tokenType !== 'refresh' ||
+        !/^[a-f\d]{24}$/i.test(payload.sub) ||
+        typeof payload.jti !== 'string' ||
+        typeof payload.exp !== 'number'
+      )
+        throw new Error('Invalid claims');
       return payload;
     } catch {
       throw new UnauthorizedException('Invalid or expired refresh token');

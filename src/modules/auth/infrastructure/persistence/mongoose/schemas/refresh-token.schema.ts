@@ -1,11 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, Schema as MongooseSchema, Types } from 'mongoose';
 
 export type RefreshTokenDocument = HydratedDocument<RefreshToken>;
 
 @Schema({ collection: 'refresh_tokens', timestamps: true })
 export class RefreshToken {
-  @Prop({ type: Types.ObjectId, ref: 'AdminUser', required: true, index: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'AdminUser', required: true, index: true })
   userId!: Types.ObjectId;
 
   @Prop({ type: String, required: true, unique: true })

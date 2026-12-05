@@ -1,7 +1,16 @@
 import type { Connection, Model } from 'mongoose';
-import { AdminUser, AdminUserSchema } from '../../../admin-users/infrastructure/persistence/mongoose/schemas/admin-user.schema';
-import { AuditLog, AuditLogSchema } from '../../../audit/infrastructure/persistence/mongoose/schemas/audit-log.schema';
-import { RefreshToken, RefreshTokenSchema } from '../../../auth/infrastructure/persistence/mongoose/schemas/refresh-token.schema';
+import {
+  AdminUser,
+  AdminUserSchema,
+} from '../../../admin-users/infrastructure/persistence/mongoose/schemas/admin-user.schema';
+import {
+  AuditLog,
+  AuditLogSchema,
+} from '../../../audit/infrastructure/persistence/mongoose/schemas/audit-log.schema';
+import {
+  RefreshToken,
+  RefreshTokenSchema,
+} from '../../../auth/infrastructure/persistence/mongoose/schemas/refresh-token.schema';
 import type { SeedAdmin, SeedPermission, SeedRole, SeedStore } from '../../application/seed.store';
 import { Permission, PermissionSchema } from '../persistence/mongoose/schemas/permission.schema';
 import { Role, RoleSchema } from '../persistence/mongoose/schemas/role.schema';
@@ -23,13 +32,18 @@ export class MongooseSeedStore implements SeedStore {
 
   async ensureIndexes(): Promise<void> {
     await Promise.all([
-      this.permissions.createIndexes(), this.roles.createIndexes(), this.users.createIndexes(),
-      this.refreshTokens.createIndexes(), this.auditLogs.createIndexes(),
+      this.permissions.createIndexes(),
+      this.roles.createIndexes(),
+      this.users.createIndexes(),
+      this.refreshTokens.createIndexes(),
+      this.auditLogs.createIndexes(),
     ]);
   }
 
   async upsertPermission(permission: SeedPermission): Promise<void> {
-    await this.permissions.updateOne({ slug: permission.slug }, { $set: permission }, { upsert: true }).exec();
+    await this.permissions
+      .updateOne({ slug: permission.slug }, { $set: permission }, { upsert: true })
+      .exec();
   }
 
   async listPermissions() {
@@ -38,13 +52,25 @@ export class MongooseSeedStore implements SeedStore {
   }
 
   async upsertRole(role: SeedRole): Promise<string> {
-    const update = role.slug === 'super_admin' ? { $set: role } : {
-      $set: { isSystem: true },
-      $setOnInsert: { name: role.name, slug: role.slug, description: role.description, permissionIds: role.permissionIds },
-    };
-    const saved = await this.roles.findOneAndUpdate({ slug: role.slug }, update, {
-      upsert: true, new: true, runValidators: true,
-    }).exec();
+    const update =
+      role.slug === 'super_admin'
+        ? { $set: role }
+        : {
+            $set: { isSystem: true },
+            $setOnInsert: {
+              name: role.name,
+              slug: role.slug,
+              description: role.description,
+              permissionIds: role.permissionIds,
+            },
+          };
+    const saved = await this.roles
+      .findOneAndUpdate({ slug: role.slug }, update, {
+        upsert: true,
+        new: true,
+        runValidators: true,
+      })
+      .exec();
     return saved!._id.toString();
   }
 
@@ -53,9 +79,15 @@ export class MongooseSeedStore implements SeedStore {
   }
 
   async insertAdminIfMissing(admin: SeedAdmin): Promise<boolean> {
-    const result = await this.users.updateOne({ email: admin.email }, {
-      $setOnInsert: { ...admin, status: 'active' },
-    }, { upsert: true, runValidators: true }).exec();
+    const result = await this.users
+      .updateOne(
+        { email: admin.email },
+        {
+          $setOnInsert: { ...admin, status: 'active' },
+        },
+        { upsert: true, runValidators: true },
+      )
+      .exec();
     return result.upsertedCount === 1;
   }
 }

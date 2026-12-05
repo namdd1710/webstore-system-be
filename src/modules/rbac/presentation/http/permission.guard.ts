@@ -1,9 +1,4 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { REQUIRED_PERMISSIONS } from '../../../../common/decorators/require-permissions.decorator';
 import { AuthorizePermissionsUseCase } from '../../application/use-cases/authorize-permissions.use-case';
@@ -23,9 +18,7 @@ export class PermissionGuard implements CanActivate {
     ]);
     if (!required?.length) return true;
 
-    const principal = context.switchToHttp().getRequest().user as
-      | PermissionPrincipal
-      | undefined;
+    const principal = context.switchToHttp().getRequest().user as PermissionPrincipal | undefined;
     if (this.authorizePermissions.execute(principal, required)) return true;
 
     throw new ForbiddenException('Bạn không có quyền thực hiện thao tác này.');

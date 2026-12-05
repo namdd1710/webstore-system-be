@@ -15,16 +15,55 @@ Product and data requirements are documented in `docs/webstore-brief.md`. FE and
 
 Requirements: Node.js 20 or newer, npm, and access to the existing MongoDB instance.
 
-1. Copy `.env.example` to `.env` and set `MONGODB_URI` and development secrets.
-2. Run `npm install`.
-3. Run `npm run dev`.
+1. Run `npm ci` (or `npm install` when changing dependencies).
+2. Copy `.env.example` to `.env` and set `MONGODB_URI` to the **existing** MongoDB instance. Plain `mongodb://127.0.0.1:27017/webstore` is supported. No replica set, Docker, or Redis is required.
+3. Set `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to different random values of at least 32 characters. Generate each with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`.
+4. Set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_NAME`, and optionally `SEED_ADMIN_PASSWORD`.
+5. Run `npm run dev`.
 
 The API listens at `http://localhost:4000/api/v1`. Swagger is available at `http://localhost:4000/api/docs`.
+
+`API_PORT` defaults to `4000`. Set `API_CORS_ORIGIN` to the frontend origin; credentialed cookie requests are enabled for that origin. The frontend should use `http://localhost:4000/api/v1` as the API base URL, keep access tokens in memory, and include `credentials: 'include'` on login, refresh, and logout requests. Use the same hostname consistently for the API and frontend during local development.
+
+Compilation preserves the output directory so the dev server can start even when previously generated Windows files cannot be deleted. All source files are still typechecked and emitted by the Nest compiler. Use a fresh checkout/output directory for deployment builds.
+
+## Seed and credentials
+
+Startup seeds the 20 permissions and `super_admin`, `admin`, and `editor` roles by slug and ensures the schema indexes exist. `npm run seed` runs the same operation without starting an HTTP server. It connects using `.env` and requires the same JWT configuration as the app.
+
+The default seed email is `admin@webstore.local` and name is `Super Admin`. There is **no shared default password**: leave `SEED_ADMIN_PASSWORD` blank to generate a random password, printed once when the account is created. To choose the initial password, set an explicit value of at least 12 characters and at most 72 UTF-8 bytes. Passwords use bcrypt cost 12. `.env` is ignored by Git.
+
+Repeated seeding preserves existing credentials and admin/editor permission assignments. It does not create another account when a super admin already exists. An existing non-super-admin account with the configured seed email is never promoted silently. Changing seed environment variables does not reset an existing password. Super Admin retains all permission references and bypasses permission checks.
+
+## Auth and RBAC endpoints
+
+Every path below is relative to `/api/v1`.
+
+| Method | Path                 | Authentication / permission                                  |
+| ------ | -------------------- | ------------------------------------------------------------ |
+| POST   | `/auth/login`        | Public; JSON `{ email, password }`                           |
+| POST   | `/auth/refresh`      | `refresh_token` cookie                                       |
+| POST   | `/auth/logout`       | Bearer access JWT; revokes the current refresh cookie        |
+| GET    | `/admin/me`          | Bearer access JWT                                            |
+| GET    | `/admin/permissions` | `role:manage`; sorted by group and order                     |
+| GET    | `/admin/roles`       | `role:manage`                                                |
+| GET    | `/admin/roles/:id`   | `role:manage`                                                |
+| POST   | `/admin/roles`       | `role:manage`; `{ name, slug, description?, permissionIds }` |
+| PATCH  | `/admin/roles/:id`   | `role:manage`; partial role fields                           |
+| DELETE | `/admin/roles/:id`   | `role:manage`; 204 on success                                |
+| GET    | `/health`            | Public                                                       |
+
+Login and refresh return `{ accessToken, tokenType: 'Bearer', expiresIn: 900, user }`. The user profile includes `roles` (slugs) and the union of all assigned roles' permission slugs. Password hashes and refresh tokens are excluded from JSON responses. Send the access token as `Authorization: Bearer <accessToken>`.
+
+Access JWTs last 15 minutes. Refresh JWTs last 7 days and are stored only as SHA-256 hashes in `refresh_tokens`, with an expiry TTL index. Each refresh atomically consumes the old token and sets a new one; replayed, revoked, expired, and banned-user sessions are rejected. Logout clears the cookie. The cookie is httpOnly, `SameSite=Lax`, and scoped to `/api/v1/auth`. Production always enables `Secure`; cross-site HTTPS frontends can set `AUTH_COOKIE_SAME_SITE=none` and `AUTH_COOKIE_SECURE=true`.
+
+Role responses populate `permissionIds` with permission documents for the permission matrix; writes accept permission ObjectIds. All default roles have `isSystem: true` and cannot be deleted. System slugs and Super Admin permissions cannot be changed through these APIs. Custom roles must be unassigned before deletion. Permission changes revoke affected users' refresh tokens and require them to log in again; existing access tokens expire within 15 minutes. Auth and role mutations record audit entries without credential or token values.
 
 ## Checks
 
 - `npm run typecheck`
 - `npm run lint`
 - `npm test`
+- `npm run build`
 
-The initial API modules and schemas are scaffolding. Authentication, catalog persistence, RBAC administration, uploads, and lead workflows will be implemented in later phases.
+Vitest covers seed idempotency and credential preservation, role permission changes, refresh revocation calls, the permission guard, Super Admin bypass, and BSON reference casting. Unit tests do not require MongoDB. The catalog, uploads, settings, and lead modules remain scaffolded for subsequent workers. Rate limiting is deferred and must use memory when added.

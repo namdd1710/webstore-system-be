@@ -14,7 +14,10 @@ import { RefreshTokensModule } from './refresh-tokens.module';
 
 @Module({
   imports: [
-    AdminUsersModule, AuditModule, RbacModule, RefreshTokensModule,
+    AdminUsersModule,
+    AuditModule,
+    RbacModule,
+    RefreshTokensModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       inject: [ConfigService],

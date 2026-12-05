@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, Schema as MongooseSchema, Types } from 'mongoose';
 
 export type AdminUserDocument = HydratedDocument<AdminUser>;
 
@@ -20,7 +20,7 @@ export class AdminUser {
   @Prop({ type: String, enum: ['active', 'banned'], default: 'active', index: true })
   status!: 'active' | 'banned';
 
-  @Prop({ type: [{ type: Types.ObjectId, ref: 'Role' }], default: [] })
+  @Prop({ type: [{ type: MongooseSchema.Types.ObjectId, ref: 'Role' }], default: [] })
   roleIds!: Types.ObjectId[];
 
   @Prop({ type: Date })

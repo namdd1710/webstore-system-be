@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { AdminUserRepository } from '../../admin-users/application/admin-user.repository';
 import { AuditLogRepository } from '../../audit/application/audit-log.repository';
 import { RefreshTokenRepository } from '../../auth/application/refresh-token.repository';
@@ -15,10 +20,15 @@ export class RbacService {
     private readonly audit: AuditLogRepository,
   ) {}
 
-  listPermissions() { return this.rbac.listPermissions(); }
+  listPermissions() {
+    return this.rbac.listPermissions();
+  }
 
   async listRoles() {
-    const [roles, permissions] = await Promise.all([this.rbac.listRoles(), this.rbac.listPermissions()]);
+    const [roles, permissions] = await Promise.all([
+      this.rbac.listRoles(),
+      this.rbac.listPermissions(),
+    ]);
     return roles.map((role) => this.populate(role, permissions));
   }
 
@@ -28,12 +38,15 @@ export class RbacService {
 
   async resolveAccess(roleIds: string[]) {
     const [roles, permissions] = await Promise.all([
-      this.rbac.findRolesByIds(roleIds), this.rbac.listPermissions(),
+      this.rbac.findRolesByIds(roleIds),
+      this.rbac.listPermissions(),
     ]);
     const permissionIds = new Set(roles.flatMap((role) => role.permissionIds));
     return {
       roles: [...new Set(roles.map((role) => role.slug))],
-      permissions: [...new Set(permissions.filter((p) => permissionIds.has(p._id)).map((p) => p.slug))],
+      permissions: [
+        ...new Set(permissions.filter((p) => permissionIds.has(p._id)).map((p) => p.slug)),
+      ],
     };
   }
 
@@ -42,8 +55,12 @@ export class RbacService {
     await this.validatePermissions(input.permissionIds);
     const role = await this.rbac.createRole(input);
     await this.audit.log({
-      userId: actorId, action: 'role.create', resource: 'role', resourceId: role._id,
-      changes: { after: role }, ...context,
+      userId: actorId,
+      action: 'role.create',
+      resource: 'role',
+      resourceId: role._id,
+      changes: { after: role },
+      ...context,
     });
     return this.populate(role, await this.rbac.listPermissions());
   }
@@ -64,14 +81,19 @@ export class RbacService {
     }
     const role = await this.rbac.updateRole(id, input);
     if (!role) throw new NotFoundException('Role not found');
-    const permissionsChanged = input.permissionIds !== undefined &&
+    const permissionsChanged =
+      input.permissionIds !== undefined &&
       [...before.permissionIds].sort().join(',') !== [...role.permissionIds].sort().join(',');
     if (permissionsChanged || before.slug !== role.slug) {
       await this.tokens.revokeForUsers(await this.users.findIdsByRole(id));
     }
     await this.audit.log({
-      userId: actorId, action: permissionsChanged ? 'role.update_permissions' : 'role.update',
-      resource: 'role', resourceId: id, changes: { before, after: role }, ...context,
+      userId: actorId,
+      action: permissionsChanged ? 'role.update_permissions' : 'role.update',
+      resource: 'role',
+      resourceId: id,
+      changes: { before, after: role },
+      ...context,
     });
     return this.populate(role, await this.rbac.listPermissions());
   }
@@ -86,8 +108,12 @@ export class RbacService {
     }
     if (!(await this.rbac.deleteRole(id))) throw new NotFoundException('Role not found');
     await this.audit.log({
-      userId: actorId, action: 'role.delete', resource: 'role', resourceId: id,
-      changes: { before }, ...context,
+      userId: actorId,
+      action: 'role.delete',
+      resource: 'role',
+      resourceId: id,
+      changes: { before },
+      ...context,
     });
   }
 
@@ -98,7 +124,10 @@ export class RbacService {
   }
 
   private async validatePermissions(ids: string[]): Promise<void> {
-    if (new Set(ids).size !== ids.length || await this.rbac.countPermissions(ids) !== ids.length) {
+    if (
+      new Set(ids).size !== ids.length ||
+      (await this.rbac.countPermissions(ids)) !== ids.length
+    ) {
       throw new BadRequestException('One or more permissionIds are invalid or duplicated');
     }
   }

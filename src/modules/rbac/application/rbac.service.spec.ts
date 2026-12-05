@@ -8,7 +8,16 @@ import type { RbacRepository } from './rbac.repository';
 import { RbacService } from './rbac.service';
 
 function setup(slug = 'editor', isSystem = true) {
-  const role: RoleRecord = { _id: 'role', slug, name: 'Editor', description: '', permissionIds: ['read'], isSystem, createdAt: new Date(), updatedAt: new Date() };
+  const role: RoleRecord = {
+    _id: 'role',
+    slug,
+    name: 'Editor',
+    description: '',
+    permissionIds: ['read'],
+    isSystem,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
   const rbac = {
     findRole: vi.fn(async () => role),
     countPermissions: vi.fn(async (ids: string[]) => ids.length),
@@ -19,7 +28,12 @@ function setup(slug = 'editor', isSystem = true) {
   const users = { findIdsByRole: vi.fn(async () => ['affected-user']) };
   const tokens = { revokeForUsers: vi.fn() };
   const audit = { log: vi.fn() };
-  const service = new RbacService(rbac as unknown as RbacRepository, users as unknown as AdminUserRepository, tokens as unknown as RefreshTokenRepository, audit as unknown as AuditLogRepository);
+  const service = new RbacService(
+    rbac as unknown as RbacRepository,
+    users as unknown as AdminUserRepository,
+    tokens as unknown as RefreshTokenRepository,
+    audit as unknown as AuditLogRepository,
+  );
   return { service, rbac, users, tokens, audit };
 }
 
@@ -29,7 +43,9 @@ describe('RBAC role changes', () => {
     await service.updateRole('role', { permissionIds: ['read', 'update'] }, 'actor', {});
     expect(users.findIdsByRole).toHaveBeenCalledWith('role');
     expect(tokens.revokeForUsers).toHaveBeenCalledWith(['affected-user']);
-    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'role.update_permissions', userId: 'actor' }));
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'role.update_permissions', userId: 'actor' }),
+    );
   });
   it('preserves sessions when only a display name changes', async () => {
     const { service, tokens } = setup();
@@ -38,21 +54,29 @@ describe('RBAC role changes', () => {
   });
   it('blocks Super Admin permission changes and system role deletion', async () => {
     const { service, rbac } = setup('super_admin');
-    await expect(service.updateRole('role', { permissionIds: [] }, 'actor', {})).rejects.toThrow(BadRequestException);
+    await expect(service.updateRole('role', { permissionIds: [] }, 'actor', {})).rejects.toThrow(
+      BadRequestException,
+    );
     await expect(service.deleteRole('role', 'actor', {})).rejects.toThrow(BadRequestException);
     expect(rbac.updateRole).not.toHaveBeenCalled();
     expect(rbac.deleteRole).not.toHaveBeenCalled();
   });
   it('blocks renaming a custom role to super_admin', async () => {
     const { service, rbac } = setup('support', false);
-    await expect(service.updateRole('role', { slug: 'super_admin' }, 'actor', {})).rejects.toThrow(BadRequestException);
+    await expect(service.updateRole('role', { slug: 'super_admin' }, 'actor', {})).rejects.toThrow(
+      BadRequestException,
+    );
     expect(rbac.updateRole).not.toHaveBeenCalled();
   });
   it('rejects unknown and duplicate permission IDs before changing the role', async () => {
     const { service, rbac } = setup();
     rbac.countPermissions.mockResolvedValue(0);
-    await expect(service.updateRole('role', { permissionIds: ['missing'] }, 'actor', {})).rejects.toThrow(BadRequestException);
-    await expect(service.updateRole('role', { permissionIds: ['read', 'read'] }, 'actor', {})).rejects.toThrow(BadRequestException);
+    await expect(
+      service.updateRole('role', { permissionIds: ['missing'] }, 'actor', {}),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.updateRole('role', { permissionIds: ['read', 'read'] }, 'actor', {}),
+    ).rejects.toThrow(BadRequestException);
     expect(rbac.updateRole).not.toHaveBeenCalled();
   });
 });
