@@ -3,7 +3,7 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 export interface AuthenticatedAdmin {
   id: string;
   email: string;
-  roleIds: string[];
+  roles: string[];
   permissions: string[];
 }
 

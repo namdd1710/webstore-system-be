@@ -1,12 +1,5 @@
-import { Controller, Get, Module } from '@nestjs/common';
-
-@Controller('health')
-class HealthController {
-  @Get()
-  check() {
-    return { status: 'ok', service: 'webstore-api' };
-  }
-}
+import { Module } from '@nestjs/common';
+import { HealthController } from './presentation/http/health.controller';
 
 @Module({ controllers: [HealthController] })
 export class HealthModule {}

@@ -5,23 +5,26 @@ export type PermissionDocument = HydratedDocument<Permission>;
 
 @Schema({ collection: 'permissions', timestamps: true })
 export class Permission {
-  @Prop({ required: true, unique: true, trim: true, index: true })
+  @Prop({ type: String, required: true, unique: true, trim: true })
   slug!: string;
 
-  @Prop({ required: true, trim: true })
+  @Prop({ type: String, required: true, trim: true })
   name!: string;
 
-  @Prop({ required: true, trim: true, index: true })
+  @Prop({ type: String, required: true, trim: true })
   group!: string;
 
-  @Prop({ default: '' })
+  @Prop({ type: String, default: '' })
   description!: string;
 
-  @Prop({ default: true })
+  @Prop({ type: Boolean, default: true })
   isSystem!: boolean;
 
-  @Prop({ default: 0 })
+  @Prop({ type: Number, default: 0 })
   order!: number;
+
+  createdAt!: Date;
+  updatedAt!: Date;
 }
 
 export const PermissionSchema = SchemaFactory.createForClass(Permission);

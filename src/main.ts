@@ -25,6 +25,7 @@ async function bootstrap() {
     .setDescription('API cho kho giao diện và quản trị yêu cầu đặt mua.')
     .setVersion('1.0')
     .addBearerAuth()
+    .addCookieAuth('refresh_token', { type: 'apiKey', in: 'cookie' }, 'refresh_token')
     .build();
   SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, swagger));
 

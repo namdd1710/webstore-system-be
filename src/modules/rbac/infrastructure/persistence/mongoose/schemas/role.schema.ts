@@ -6,20 +6,23 @@ export type RoleDocument = HydratedDocument<Role>;
 
 @Schema({ collection: 'roles', timestamps: true })
 export class Role {
-  @Prop({ required: true, trim: true })
+  @Prop({ type: String, required: true, trim: true })
   name!: string;
 
-  @Prop({ required: true, unique: true, trim: true, lowercase: true, index: true })
+  @Prop({ type: String, required: true, unique: true, trim: true, lowercase: true })
   slug!: string;
 
-  @Prop({ default: '' })
+  @Prop({ type: String, default: '' })
   description!: string;
 
   @Prop({ type: [{ type: Types.ObjectId, ref: Permission.name }], default: [] })
   permissionIds!: Types.ObjectId[];
 
-  @Prop({ default: false })
+  @Prop({ type: Boolean, default: false })
   isSystem!: boolean;
+
+  createdAt!: Date;
+  updatedAt!: Date;
 }
 
 export const RoleSchema = SchemaFactory.createForClass(Role);
