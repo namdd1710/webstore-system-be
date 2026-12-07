@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongoDatabaseModule } from './infrastructure/persistence/mongoose/mongo-database.module';
+import { AdminUsersHttpModule } from './modules/admin-users/admin-users-http.module';
 import { AdminUsersModule } from './modules/admin-users/admin-users.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuditHttpModule } from './modules/audit/audit-http.module';
@@ -23,6 +24,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     AuthModule,
     AdminUsersModule,
     RbacModule,
+    AdminUsersHttpModule,
     ThemesModule,
     CategoriesModule,
     MediaModule,
