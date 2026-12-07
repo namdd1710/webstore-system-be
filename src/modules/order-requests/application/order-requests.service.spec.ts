@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import type { MailService } from '../../../common/mail/mail.service';
 import type { AuditLogRepository } from '../../audit/application/audit-log.repository';
 import type { OrderRequestRecord } from '../domain/order-request';
 import type { OrderRequestRepository } from './order-request.repository';
@@ -46,11 +47,13 @@ function setup() {
     delete: vi.fn(async () => true),
   };
   const audit = { log: vi.fn(async () => undefined) };
+  const mail = { sendRequestNotification: vi.fn(async () => undefined) };
   const service = new OrderRequestsService(
     requests as unknown as OrderRequestRepository,
     audit as unknown as AuditLogRepository,
+    mail as unknown as MailService,
   );
-  return { service, requests, audit, before, after };
+  return { service, requests, audit, mail, before, after };
 }
 
 describe('order request status changes', () => {

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { RateLimitModule } from '../../common/rate-limit/rate-limit.module';
+import { MailModule } from '../../common/mail/mail.module';
 import {
   AdminUser,
   AdminUserSchema,
@@ -30,6 +31,7 @@ import {
     AuthModule,
     RbacModule,
     RateLimitModule,
+    MailModule,
     MongooseModule.forFeature([
       { name: OrderRequest.name, schema: OrderRequestSchema },
       { name: Theme.name, schema: ThemeSchema },
