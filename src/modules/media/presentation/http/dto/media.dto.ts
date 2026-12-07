@@ -57,6 +57,16 @@ export class UploadMediaDto {
   type!: 'image' | 'file';
 }
 
+export class UploadMediaFileDto {
+  @ApiPropertyOptional({
+    enum: ['image', 'file'],
+    description: 'Defaults to image for image MIME types and file otherwise',
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsEnum(['image', 'file'])
+  type?: 'image' | 'file';
+}
+
 export class MediaResponseDto extends UploadMediaDto {
   @ApiProperty()
   _id!: string;

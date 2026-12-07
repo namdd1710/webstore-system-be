@@ -116,9 +116,24 @@ must exist and cannot create a cycle. A category with children or references fro
 nondeleted themes cannot be deleted (409); reassign those first. Duplicate slugs
 return 409; invalid inputs/references return 400.
 
-## Media metadata stub
+## Media upload
 
-`POST /admin/media/upload` currently accepts JSON, for example:
+`POST /admin/media/upload` accepts a multipart `file` when all optional R2 settings
+in [.env.example](../.env.example) are filled in. The optional `type` form field is
+`image|file`; it defaults to `image` for image MIME types and `file` otherwise.
+The server derives the original name, MIME type, and size from the file, generates
+a unique storage key, sends the bytes to R2, and stores the public URL. Metadata
+and an audit entry are saved after the upload succeeds.
+
+```sh
+curl -X POST http://localhost:4000/api/v1/admin/media/upload \
+  -H "Authorization: Bearer <accessToken>" \
+  -F "file=@my-theme.webp;type=image/webp" \
+  -F "type=image"
+```
+
+Missing or partial R2 settings keep the JSON metadata stub available and never
+cause storage requests or block startup. In this mode, send JSON, for example:
 
 ```json
 {
@@ -134,13 +149,14 @@ return 409; invalid inputs/references return 400.
 ```
 
 This registers metadata for an existing URL or absolute local URL path such as
-`/uploads/my-theme.webp`. The API does not transfer, fetch, inspect, or serve file
+`/uploads/my-theme.webp`. The stub does not transfer, fetch, inspect, or serve file
 bytes. `provider` stays `r2|s3` to match the brief and defaults to `r2`; it describes
-the intended storage destination. Real R2/multipart upload remains future work.
+the intended storage destination. Multipart files require complete R2 settings;
+with complete settings, a multipart file is required.
 
-Image metadata accepts JPEG, PNG, GIF, WebP, and AVIF up to 10 MB. File metadata is
-limited to 100 MB. Actual MIME/magic-byte verification belongs to the future byte
-upload adapter. The response contains the media ObjectId for use in theme fields.
+Images accept declared MIME types JPEG, PNG, GIF, WebP, and AVIF up to 10 MB.
+Files are limited to 100 MB. The response contains the media ObjectId for use in
+theme fields.
 
 ## Verification
 

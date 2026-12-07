@@ -69,8 +69,8 @@ corresponding permission slugs; theme deletion uses `deletedAt`.
 Run `npm run seed` to add three categories and four published demo themes:
 `minimal-store`, `artisan-shop`, `studio-business`, and `creative-portfolio`.
 Reruns preserve edits and soft deletes. Ordinary startup does not add demo content.
-Media upload currently registers local/URL metadata through JSON; R2 byte upload is
-deferred. See [the catalog API guide](docs/catalog.md) for endpoints, filters,
+Media upload sends multipart files to R2 when configured, and otherwise registers
+local/URL metadata through JSON. See [the catalog API guide](docs/catalog.md) for endpoints, filters,
 payload examples, seed data, behavior, and verification details. Swagger at
 `/api/docs` includes the catalog request and response schemas.
 
@@ -91,4 +91,4 @@ in local development. Email notifications are console log stubs.
 - `npm test`
 - `npm run build`
 
-Vitest covers catalog filters, pagination, public soft-delete exclusion, publish behavior, catalog and lead input/permission/schema contracts, code generation, rate limits, lead status transitions and audit entries, settings privacy, seed idempotency and credential preservation, role permission changes, refresh revocation calls, the permission guard, Super Admin bypass, and BSON reference casting. Unit tests do not require MongoDB. Media byte upload remains deferred.
+Vitest covers catalog filters, pagination, public soft-delete exclusion, publish behavior, catalog and lead input/permission/schema contracts, code generation, rate limits, lead status transitions and audit entries, settings privacy, seed idempotency and credential preservation, role permission changes, refresh revocation calls, the permission guard, Super Admin bypass, BSON reference casting, and optional R2 media upload with its JSON fallback. Unit tests do not require MongoDB or R2 credentials.
