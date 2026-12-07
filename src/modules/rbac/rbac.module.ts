@@ -34,6 +34,6 @@ import { PermissionGuard } from './presentation/http/permission.guard';
     BootstrapSeedService,
     { provide: RbacRepository, useClass: MongooseRbacRepository },
   ],
-  exports: [PermissionGuard, RbacService],
+  exports: [PermissionGuard, AuthorizePermissionsUseCase, RbacService],
 })
 export class RbacModule {}

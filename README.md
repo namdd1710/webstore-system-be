@@ -29,7 +29,7 @@ Compilation preserves the output directory so the dev server can start even when
 
 ## Seed and credentials
 
-Startup seeds the 20 permissions and `super_admin`, `admin`, and `editor` roles by slug and ensures the schema indexes exist. `npm run seed` runs the same operation without starting an HTTP server. It connects using `.env` and requires the same JWT configuration as the app.
+Startup seeds the 20 permissions and `super_admin`, `admin`, and `editor` roles by slug and ensures the schema indexes exist. `npm run seed` runs auth seeding plus the demo catalog without starting an HTTP server. It connects using `.env` and requires the same JWT configuration as the app.
 
 The default seed email is `admin@webstore.local` and name is `Super Admin`. There is **no shared default password**: leave `SEED_ADMIN_PASSWORD` blank to generate a random password, printed once when the account is created. To choose the initial password, set an explicit value of at least 12 characters and at most 72 UTF-8 bytes. Passwords use bcrypt cost 12. `.env` is ignored by Git.
 
@@ -59,6 +59,21 @@ Access JWTs last 15 minutes. Refresh JWTs last 7 days and are stored only as SHA
 
 Role responses populate `permissionIds` with permission documents for the permission matrix; writes accept permission ObjectIds. All default roles have `isSystem: true` and cannot be deleted. System slugs and Super Admin permissions cannot be changed through these APIs. Custom roles must be unassigned before deletion. Permission changes revoke affected users' refresh tokens and require them to log in again; existing access tokens expire within 15 minutes. Auth and role mutations record audit entries without credential or token values.
 
+## Catalog
+
+Themes, categories, tags, and media now use the brief's schema fields and indexes.
+Public APIs list/search/filter published themes, fetch theme detail and related
+themes, and list active categories. Admin CRUD and publishing require JWT and the
+corresponding permission slugs; theme deletion uses `deletedAt`.
+
+Run `npm run seed` to add three categories and four published demo themes:
+`minimal-store`, `artisan-shop`, `studio-business`, and `creative-portfolio`.
+Reruns preserve edits and soft deletes. Ordinary startup does not add demo content.
+Media upload currently registers local/URL metadata through JSON; R2 byte upload is
+deferred. See [the catalog API guide](docs/catalog.md) for endpoints, filters,
+payload examples, seed data, behavior, and verification details. Swagger at
+`/api/docs` includes the catalog request and response schemas.
+
 ## Checks
 
 - `npm run typecheck`
@@ -66,4 +81,4 @@ Role responses populate `permissionIds` with permission documents for the permis
 - `npm test`
 - `npm run build`
 
-Vitest covers seed idempotency and credential preservation, role permission changes, refresh revocation calls, the permission guard, Super Admin bypass, and BSON reference casting. Unit tests do not require MongoDB. The catalog, uploads, settings, and lead modules remain scaffolded for subsequent workers. Rate limiting is deferred and must use memory when added.
+Vitest covers catalog filters, pagination, public soft-delete exclusion, publish behavior, catalog input/permission/schema contracts, seed idempotency and credential preservation, role permission changes, refresh revocation calls, the permission guard, Super Admin bypass, and BSON reference casting. Unit tests do not require MongoDB. Settings and lead modules remain scaffolded for subsequent workers; media byte upload is deferred. Rate limiting is deferred and must use memory when added.
