@@ -2,11 +2,11 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { randomInt } from 'node:crypto';
 import type { RequestContext } from '../../../common/http/request-context';
+import { MailService } from '../../../common/mail/mail.service';
 import { AuditLogRepository } from '../../audit/application/audit-log.repository';
 import {
   canTransitionOrderRequest,
@@ -21,11 +21,10 @@ import { OrderRequestRepository } from './order-request.repository';
 
 @Injectable()
 export class OrderRequestsService {
-  private readonly logger = new Logger(OrderRequestsService.name);
-
   constructor(
     private readonly requests: OrderRequestRepository,
     private readonly audit: AuditLogRepository,
+    private readonly mail: MailService,
   ) {}
 
   async create(
@@ -68,9 +67,36 @@ export class OrderRequestsService {
           ipAddress: context.ipAddress ?? '',
           userAgent: context.userAgent ?? '',
         });
-        this.logger.log(
-          `[email stub] New order request ${request.code}: notify admin and customer`,
-        );
+        await this.mail.sendRequestNotification({
+          fallbackMessage: `[email stub] New order request ${request.code}: notify admin and customer`,
+          admin: {
+            subject: `New order request ${request.code}`,
+            text: [
+              `New order request ${request.code}`,
+              `Customer: ${request.customer.name}`,
+              `Email: ${request.customer.email}`,
+              `Phone: ${request.customer.phone}`,
+              `Theme: ${request.themeName || '(none)'}`,
+              `Theme slug: ${request.themeSlug || '(none)'}`,
+              `Budget: ${request.budget ?? '(not provided)'}`,
+              `Timeline: ${request.timeline || '(not provided)'}`,
+              `Message: ${request.message || '(not provided)'}`,
+            ].join('\n'),
+          },
+          ...(request.customer.email
+            ? {
+                customer: {
+                  email: request.customer.email,
+                  subject: `We received your order request ${request.code}`,
+                  text: [
+                    `Hi ${request.customer.name},`,
+                    '',
+                    `We received your order request ${request.code}. Our team will be in touch soon.`,
+                  ].join('\n'),
+                },
+              }
+            : {}),
+        });
         return request;
       } catch (error) {
         if (!this.isCodeCollision(error)) throw error;

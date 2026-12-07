@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { MailModule } from '../../common/mail/mail.module';
 import { AuditModule } from '../audit/audit.module';
 import { AuthModule } from '../auth/auth.module';
 import { RbacModule } from '../rbac/rbac.module';
@@ -20,6 +21,7 @@ import {
     AuditModule,
     AuthModule,
     RbacModule,
+    MailModule,
     MongooseModule.forFeature([{ name: ContactRequest.name, schema: ContactRequestSchema }]),
   ],
   controllers: [ContactRequestsController, AdminContactRequestsController],

@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { RequestContext } from '../../../common/http/request-context';
+import { MailService } from '../../../common/mail/mail.service';
 import { AuditLogRepository } from '../../audit/application/audit-log.repository';
 import {
   ContactRequestListQuery,
@@ -11,11 +12,10 @@ import { ContactRequestRepository } from './contact-request.repository';
 
 @Injectable()
 export class ContactRequestsService {
-  private readonly logger = new Logger(ContactRequestsService.name);
-
   constructor(
     private readonly requests: ContactRequestRepository,
     private readonly audit: AuditLogRepository,
+    private readonly mail: MailService,
   ) {}
 
   async create(
@@ -32,7 +32,33 @@ export class ContactRequestsService {
       adminNote: '',
       ipAddress: context.ipAddress ?? '',
     });
-    this.logger.log(`New contact request ${request._id}; email notification stub`);
+    await this.mail.sendRequestNotification({
+      fallbackMessage: `New contact request ${request._id}; email notification stub`,
+      admin: {
+        subject: `New contact request from ${request.name}`,
+        text: [
+          `New contact request ${request._id}`,
+          `Name: ${request.name}`,
+          `Email: ${request.email}`,
+          `Phone: ${request.phone || '(not provided)'}`,
+          `Subject: ${request.subject || '(not provided)'}`,
+          `Message: ${request.message}`,
+        ].join('\n'),
+      },
+      ...(request.email
+        ? {
+            customer: {
+              email: request.email,
+              subject: 'We received your message',
+              text: [
+                `Hi ${request.name},`,
+                '',
+                'Thanks for contacting us. We received your message and will get back to you soon.',
+              ].join('\n'),
+            },
+          }
+        : {}),
+    });
     return request;
   }
 
