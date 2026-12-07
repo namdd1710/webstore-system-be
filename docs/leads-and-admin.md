@@ -33,9 +33,12 @@ Submit an order request:
 ```
 
 `customer.name`, `customer.email`, and `customer.phone` are required. `themeId`
-is nullable and optional. When supplied it must reference a published, nondeleted
-theme. The server snapshots `themeName` and `themeSlug`; later catalog edits or
-deletion do not change the lead. The server owns code, status, timestamps,
+is nullable and optional. Alternatively, send optional `themeSlug` (for example,
+`"themeSlug": "minimal-store"`) to resolve the theme without its ID. When both
+are supplied, they must identify the same published, nondeleted theme; unknown,
+unpublished, deleted, or mismatched references return HTTP 400. The server saves
+the resolved `themeId` and snapshots `themeName` and `themeSlug`; later catalog
+edits or deletion do not change the lead. The server owns code, status, timestamps,
 assignment, and admin notes. Source defaults to `theme_detail` with a theme, or
 `contact_page` without one; both values can be sent explicitly.
 

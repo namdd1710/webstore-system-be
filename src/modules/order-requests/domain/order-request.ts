@@ -45,6 +45,7 @@ export interface OrderRequestRecord {
 export interface CreateOrderRequestInput {
   customer: OrderRequestCustomer;
   themeId?: string | null;
+  themeSlug?: string;
   budget?: number | null;
   timeline?: string;
   message?: string;

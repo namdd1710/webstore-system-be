@@ -5,6 +5,12 @@ import type { OrderRequestRecord } from '../domain/order-request';
 import type { OrderRequestRepository } from './order-request.repository';
 import { OrderRequestsService } from './order-requests.service';
 
+const themeSnapshot = {
+  themeId: '507f1f77bcf86cd799439012',
+  themeName: 'Theme',
+  themeSlug: 'theme',
+};
+
 function setup() {
   const before = {
     _id: '507f1f77bcf86cd799439011',
@@ -33,7 +39,9 @@ function setup() {
   const requests = {
     findById: vi.fn(async () => before),
     update: vi.fn(async () => after as OrderRequestRecord | null),
-    findPublishedThemeSnapshot: vi.fn(async () => ({ themeName: 'Theme', themeSlug: 'theme' })),
+    findPublishedThemeSnapshot: vi.fn<OrderRequestRepository['findPublishedThemeSnapshot']>(
+      async () => ({ ...themeSnapshot }),
+    ),
     create: vi.fn(async (input) => ({ ...before, ...input })),
     delete: vi.fn(async () => true),
   };
@@ -121,14 +129,17 @@ describe('order request status changes', () => {
   it('snapshots published theme details and never stores the CAPTCHA token', async () => {
     const { service, requests, before } = setup();
     const result = await service.create(
-      { customer: before.customer, themeId: 'theme-id', recaptchaToken: 'optional' },
+      { customer: before.customer, themeId: themeSnapshot.themeId, recaptchaToken: 'optional' },
       { ipAddress: '10.0.0.1', userAgent: 'test' },
     );
     expect(result).toMatchObject({
-      themeName: 'Theme',
-      themeSlug: 'theme',
+      ...themeSnapshot,
       status: 'new',
       source: 'theme_detail',
+    });
+    expect(requests.findPublishedThemeSnapshot).toHaveBeenCalledWith({
+      themeId: themeSnapshot.themeId,
+      themeSlug: undefined,
     });
     expect(result.code).toMatch(/^REQ-\d{8}-\d{4}$/);
     expect(requests.create.mock.calls[0][0]).not.toHaveProperty('recaptchaToken');
@@ -145,7 +156,7 @@ describe('order request status changes', () => {
 
   it('rejects an unpublished or deleted theme before creating the request', async () => {
     const { service, requests, before } = setup();
-    requests.findPublishedThemeSnapshot.mockResolvedValue(null as never);
+    requests.findPublishedThemeSnapshot.mockResolvedValue(null);
     await expect(
       service.create({ customer: before.customer, themeId: 'hidden' }, {}),
     ).rejects.toThrow(BadRequestException);
@@ -159,4 +170,70 @@ describe('order request status changes', () => {
       expect.objectContaining({ action: 'order_request.delete', changes: { before, after: null } }),
     );
   });
+});
+
+describe('order request theme resolution', () => {
+  it.each([
+    ['slug alone', { themeSlug: themeSnapshot.themeSlug }],
+    [
+      'matching ID and slug',
+      { themeId: themeSnapshot.themeId, themeSlug: themeSnapshot.themeSlug },
+    ],
+    ['slug with a null ID', { themeId: null, themeSlug: themeSnapshot.themeSlug }],
+  ])('saves the resolved theme snapshot for %s', async (_label, reference) => {
+    const { service, requests, before } = setup();
+    const result = await service.create({ customer: before.customer, ...reference }, {});
+    expect(requests.findPublishedThemeSnapshot).toHaveBeenCalledWith({
+      themeId: reference.themeId,
+      themeSlug: reference.themeSlug,
+    });
+    expect(requests.create).toHaveBeenCalledWith(
+      expect.objectContaining({ ...themeSnapshot, source: 'theme_detail' }),
+    );
+    expect(result).toMatchObject({ ...themeSnapshot, source: 'theme_detail' });
+  });
+
+  it.each([
+    ['an unavailable slug', { themeSlug: 'hidden' }],
+    ['a mismatched pair', { themeId: themeSnapshot.themeId, themeSlug: 'other-theme' }],
+    [
+      'an unavailable ID with a valid slug',
+      { themeId: '507f1f77bcf86cd799439013', themeSlug: themeSnapshot.themeSlug },
+    ],
+  ])('rejects %s before saving', async (_label, reference) => {
+    const { service, requests, before } = setup();
+    requests.findPublishedThemeSnapshot.mockResolvedValue(null);
+    await expect(service.create({ customer: before.customer, ...reference }, {})).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(requests.findPublishedThemeSnapshot).toHaveBeenCalledWith({
+      themeId: reference.themeId,
+      themeSlug: reference.themeSlug,
+    });
+    expect(requests.create).not.toHaveBeenCalled();
+  });
+
+  it('preserves an explicit source when resolving a slug', async () => {
+    const { service, before } = setup();
+    const result = await service.create(
+      { customer: before.customer, themeSlug: themeSnapshot.themeSlug, source: 'contact_page' },
+      {},
+    );
+    expect(result).toMatchObject({ ...themeSnapshot, source: 'contact_page' });
+  });
+
+  it.each([undefined, null])(
+    'allows a request without a theme when themeId is %s',
+    async (themeId) => {
+      const { service, requests, before } = setup();
+      const result = await service.create({ customer: before.customer, themeId }, {});
+      expect(requests.findPublishedThemeSnapshot).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        themeId: null,
+        themeName: '',
+        themeSlug: '',
+        source: 'contact_page',
+      });
+    },
+  );
 });

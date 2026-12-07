@@ -4,6 +4,7 @@ import { FilterQuery, Model } from 'mongoose';
 import { Theme } from '../../../../themes/infrastructure/persistence/mongoose/schemas/theme.schema';
 import { AdminUser } from '../../../../admin-users/infrastructure/persistence/mongoose/schemas/admin-user.schema';
 import {
+  CreateOrderRequestInput,
   OrderRequestListQuery,
   OrderRequestPage,
   OrderRequestRecord,
@@ -12,6 +13,7 @@ import {
 import {
   OrderRequestCreateRecord,
   OrderRequestRepository,
+  OrderRequestThemeSnapshot,
 } from '../../../application/order-request.repository';
 import { OrderRequest, OrderRequestDocument } from './schemas/order-request.schema';
 
@@ -26,12 +28,15 @@ export class MongooseOrderRequestRepository extends OrderRequestRepository {
   }
 
   async findPublishedThemeSnapshot(
-    themeId: string,
-  ): Promise<{ themeName: string; themeSlug: string } | null> {
-    const theme = await this.themes
-      .findOne({ _id: themeId, status: 'published', deletedAt: null }, 'name slug')
-      .exec();
-    return theme ? { themeName: theme.name, themeSlug: theme.slug } : null;
+    reference: Pick<CreateOrderRequestInput, 'themeId' | 'themeSlug'>,
+  ): Promise<OrderRequestThemeSnapshot | null> {
+    const filter: FilterQuery<Theme> = { status: 'published', deletedAt: null };
+    if (reference.themeId) filter._id = reference.themeId;
+    if (reference.themeSlug) filter.slug = reference.themeSlug;
+    const theme = await this.themes.findOne(filter, 'name slug').exec();
+    return theme
+      ? { themeId: theme._id.toString(), themeName: theme.name, themeSlug: theme.slug }
+      : null;
   }
 
   async create(input: OrderRequestCreateRecord): Promise<OrderRequestRecord> {

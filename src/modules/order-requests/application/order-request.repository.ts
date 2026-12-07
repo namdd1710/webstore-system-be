@@ -1,4 +1,5 @@
 import type {
+  CreateOrderRequestInput,
   OrderRequestListQuery,
   OrderRequestPage,
   OrderRequestRecord,
@@ -7,10 +8,16 @@ import type {
 
 export type OrderRequestCreateRecord = Omit<OrderRequestRecord, '_id' | 'createdAt' | 'updatedAt'>;
 
+export interface OrderRequestThemeSnapshot {
+  themeId: string;
+  themeName: string;
+  themeSlug: string;
+}
+
 export abstract class OrderRequestRepository {
   abstract findPublishedThemeSnapshot(
-    themeId: string,
-  ): Promise<{ themeName: string; themeSlug: string } | null>;
+    reference: Pick<CreateOrderRequestInput, 'themeId' | 'themeSlug'>,
+  ): Promise<OrderRequestThemeSnapshot | null>;
   abstract create(input: OrderRequestCreateRecord): Promise<OrderRequestRecord>;
   abstract list(query: OrderRequestListQuery): Promise<OrderRequestPage>;
   abstract findById(id: string): Promise<OrderRequestRecord | null>;

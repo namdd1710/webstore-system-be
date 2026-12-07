@@ -32,11 +32,17 @@ export class OrderRequestsService {
     input: CreateOrderRequestInput,
     context: RequestContext,
   ): Promise<OrderRequestRecord> {
-    const theme = input.themeId
-      ? await this.requests.findPublishedThemeSnapshot(input.themeId)
-      : null;
-    if (input.themeId && !theme) {
-      throw new BadRequestException('themeId must reference a published theme');
+    const theme =
+      input.themeId || input.themeSlug
+        ? await this.requests.findPublishedThemeSnapshot({
+            themeId: input.themeId,
+            themeSlug: input.themeSlug,
+          })
+        : null;
+    if ((input.themeId || input.themeSlug) && !theme) {
+      throw new BadRequestException(
+        'themeId and themeSlug must reference the same published theme when supplied',
+      );
     }
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -45,7 +51,7 @@ export class OrderRequestsService {
         const request = await this.requests.create({
           customer: input.customer,
           code,
-          themeId: input.themeId ?? null,
+          themeId: theme?.themeId ?? null,
           themeName: theme?.themeName ?? '',
           themeSlug: theme?.themeSlug ?? '',
           budget: input.budget ?? null,
@@ -58,7 +64,7 @@ export class OrderRequestsService {
           quotedAt: null,
           convertedAt: null,
           rejectedAt: null,
-          source: input.source ?? (input.themeId ? 'theme_detail' : 'contact_page'),
+          source: input.source ?? (theme ? 'theme_detail' : 'contact_page'),
           ipAddress: context.ipAddress ?? '',
           userAgent: context.userAgent ?? '',
         });

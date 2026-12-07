@@ -60,6 +60,25 @@ describe('request input validation', () => {
     ).rejects.toThrow();
   });
 
+  it.each([
+    ['slug alone', { themeSlug: ' THEME ' }],
+    ['ID and slug', { themeId: '507f1f77bcf86cd799439012', themeSlug: 'theme' }],
+    ['slug with a null ID', { themeId: null, themeSlug: 'theme' }],
+  ])('accepts and normalizes an order theme reference by %s', async (_label, reference) => {
+    await expect(
+      pipe.transform({ customer, ...reference }, { type: 'body', metatype: CreateOrderRequestDto }),
+    ).resolves.toMatchObject({ ...reference, themeSlug: 'theme' });
+  });
+
+  it.each([null, '', '   ', 123, [], {}, { $ne: null }, 'bad_slug', 'a'.repeat(161)])(
+    'rejects an invalid theme slug: %j',
+    async (themeSlug) => {
+      await expect(
+        pipe.transform({ customer, themeSlug }, { type: 'body', metatype: CreateOrderRequestDto }),
+      ).rejects.toThrow();
+    },
+  );
+
   it('accepts contact submissions without a token and validates contact states', async () => {
     const contact = { name: 'A', email: 'a@example.com', message: 'Please contact me' };
     await expect(

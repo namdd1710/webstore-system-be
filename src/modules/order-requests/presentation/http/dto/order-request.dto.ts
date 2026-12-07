@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -76,6 +77,17 @@ export class CreateOrderRequestDto {
   @ValidateIf((_object, value) => value !== undefined && value !== null)
   @IsMongoId()
   themeId?: string | null;
+
+  @ApiPropertyOptional({
+    example: 'minimal-store',
+    description: 'A published theme slug; must match themeId when both are supplied',
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @IsString()
+  @Length(1, 160)
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  themeSlug?: string;
 
   @ApiPropertyOptional({ minimum: 0 })
   @ValidateIf((_object, value) => value !== undefined && value !== null)
