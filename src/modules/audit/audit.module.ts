@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuditLogRepository } from './application/audit-log.repository';
+import { AuditService } from './application/audit.service';
 import { MongooseAuditLogRepository } from './infrastructure/persistence/mongoose/mongoose-audit-log.repository';
 import {
   AuditLog,
@@ -9,7 +10,7 @@ import {
 
 @Module({
   imports: [MongooseModule.forFeature([{ name: AuditLog.name, schema: AuditLogSchema }])],
-  providers: [{ provide: AuditLogRepository, useClass: MongooseAuditLogRepository }],
-  exports: [AuditLogRepository],
+  providers: [AuditService, { provide: AuditLogRepository, useClass: MongooseAuditLogRepository }],
+  exports: [AuditLogRepository, AuditService],
 })
 export class AuditModule {}

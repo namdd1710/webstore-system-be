@@ -29,7 +29,7 @@ Compilation preserves the output directory so the dev server can start even when
 
 ## Seed and credentials
 
-Startup seeds the 20 permissions and `super_admin`, `admin`, and `editor` roles by slug and ensures the schema indexes exist. `npm run seed` runs auth seeding plus the demo catalog without starting an HTTP server. It connects using `.env` and requires the same JWT configuration as the app.
+Startup seeds the 20 permissions, `super_admin`, `admin`, and `editor` roles, and the public `siteName`, `hotline`, and `email` settings. Seeds preserve edited settings and ensure schema indexes exist. `npm run seed` runs auth/settings seeding plus the demo catalog without starting an HTTP server. It connects using `.env` and requires the same JWT configuration as the app.
 
 The default seed email is `admin@webstore.local` and name is `Super Admin`. There is **no shared default password**: leave `SEED_ADMIN_PASSWORD` blank to generate a random password, printed once when the account is created. To choose the initial password, set an explicit value of at least 12 characters and at most 72 UTF-8 bytes. Passwords use bcrypt cost 12. `.env` is ignored by Git.
 
@@ -74,6 +74,16 @@ deferred. See [the catalog API guide](docs/catalog.md) for endpoints, filters,
 payload examples, seed data, behavior, and verification details. Swagger at
 `/api/docs` includes the catalog request and response schemas.
 
+## Leads and administration
+
+Order and contact submission, admin lead/contact management, settings, audit-log
+listing, and dashboard counts are implemented. See [the leads and admin API
+guide](docs/leads-and-admin.md) for endpoints, permission slugs, payloads, seed
+settings, and status transitions. Swagger includes all new schemas and routes.
+Login uses an in-memory 5/minute/IP limit; order submission uses 3/hour/IP.
+Both forms accept an optional `recaptchaToken` without requiring or verifying it
+in local development. Email notifications are console log stubs.
+
 ## Checks
 
 - `npm run typecheck`
@@ -81,4 +91,4 @@ payload examples, seed data, behavior, and verification details. Swagger at
 - `npm test`
 - `npm run build`
 
-Vitest covers catalog filters, pagination, public soft-delete exclusion, publish behavior, catalog input/permission/schema contracts, seed idempotency and credential preservation, role permission changes, refresh revocation calls, the permission guard, Super Admin bypass, and BSON reference casting. Unit tests do not require MongoDB. Settings and lead modules remain scaffolded for subsequent workers; media byte upload is deferred. Rate limiting is deferred and must use memory when added.
+Vitest covers catalog filters, pagination, public soft-delete exclusion, publish behavior, catalog and lead input/permission/schema contracts, code generation, rate limits, lead status transitions and audit entries, settings privacy, seed idempotency and credential preservation, role permission changes, refresh revocation calls, the permission guard, Super Admin bypass, and BSON reference casting. Unit tests do not require MongoDB. Media byte upload remains deferred.

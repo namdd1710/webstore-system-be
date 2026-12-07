@@ -7,6 +7,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
@@ -16,6 +17,11 @@ import {
 } from '../../../../common/decorators/current-user.decorator';
 import { JwtGuard } from '../../../../common/guards/jwt.guard';
 import { requestContext } from '../../../../common/http/request-context';
+import {
+  LOGIN_RATE_LIMIT,
+  RateLimit,
+  RateLimitGuard,
+} from '../../../../common/rate-limit/rate-limit.guard';
 import { AuthService } from '../../application/auth.service';
 import { REFRESH_COOKIE_NAME, REFRESH_TTL_SECONDS } from '../../infrastructure/auth.config';
 import { LoginDto } from './dto/login.dto';
@@ -37,10 +43,17 @@ export class AuthController {
   }
 
   @Post('login')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(LOGIN_RATE_LIMIT)
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'Log in; receive a 15-minute access JWT and a 7-day httpOnly refresh cookie',
+    description:
+      'Limited to 5 attempts per minute per IP, in memory. Includes invalid submissions.',
+  })
+  @ApiTooManyRequestsResponse({
+    description: '5 attempts per minute per IP; Retry-After header is seconds',
   })
   @ApiOkResponse({
     description:

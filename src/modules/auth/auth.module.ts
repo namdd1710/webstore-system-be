@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { JwtGuard } from '../../common/guards/jwt.guard';
+import { RateLimitModule } from '../../common/rate-limit/rate-limit.module';
 import { AdminUsersModule } from '../admin-users/admin-users.module';
 import { AuditModule } from '../audit/audit.module';
 import { RbacModule } from '../rbac/rbac.module';
@@ -18,6 +19,7 @@ import { RefreshTokensModule } from './refresh-tokens.module';
     AuditModule,
     RbacModule,
     RefreshTokensModule,
+    RateLimitModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       inject: [ConfigService],

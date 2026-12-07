@@ -8,6 +8,19 @@ export interface AuditEntry extends RequestContext {
   changes?: Record<string, unknown>;
 }
 
+export interface AuditLogListQuery {
+  page?: number;
+  limit?: number;
+  resource?: string;
+  action?: string;
+}
+
+export interface AuditLogPage {
+  items: Record<string, unknown>[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
 export abstract class AuditLogRepository {
   abstract log(entry: AuditEntry): Promise<void>;
+  abstract list(query: AuditLogListQuery): Promise<AuditLogPage>;
 }

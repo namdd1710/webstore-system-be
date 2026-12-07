@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { MongoDatabaseModule } from './infrastructure/persistence/mongoose/mongo-database.module';
 import { AdminUsersModule } from './modules/admin-users/admin-users.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { AuditHttpModule } from './modules/audit/audit-http.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ContactRequestsModule } from './modules/contact-requests/contact-requests.module';
@@ -12,6 +13,7 @@ import { RbacModule } from './modules/rbac/rbac.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { ThemesModule } from './modules/themes/themes.module';
 import { HealthModule } from './modules/health/health.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -28,6 +30,8 @@ import { HealthModule } from './modules/health/health.module';
     ContactRequestsModule,
     SettingsModule,
     AuditModule,
+    AuditHttpModule,
+    DashboardModule,
   ],
 })
 export class AppModule {}
