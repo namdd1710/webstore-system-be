@@ -18,6 +18,7 @@ import {
   ValidateNested,
   ValidateIf,
 } from 'class-validator';
+import { MediaResponseDto } from '../../../../media/presentation/http/dto/media.dto';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const slug = ({ value }: { value: unknown }) =>
@@ -286,9 +287,28 @@ export class ThemeStatsResponseDto {
   ratingCount!: number;
 }
 
-export class ThemeResponseDto extends OmitType(CreateThemeDto, ['status'] as const) {
+export class ThemeSeoResponseDto extends OmitType(ThemeSeoDto, ['ogImage'] as const) {
+  @ApiProperty({ type: MediaResponseDto, nullable: true })
+  ogImage!: MediaResponseDto | null;
+}
+
+export class ThemeResponseDto extends OmitType(CreateThemeDto, [
+  'status',
+  'thumbnail',
+  'gallery',
+  'seo',
+] as const) {
   @ApiProperty()
   _id!: string;
+
+  @ApiProperty({ type: MediaResponseDto, nullable: true })
+  thumbnail!: MediaResponseDto | null;
+
+  @ApiProperty({ type: [MediaResponseDto] })
+  gallery!: MediaResponseDto[];
+
+  @ApiProperty({ type: ThemeSeoResponseDto })
+  seo!: ThemeSeoResponseDto;
 
   @ApiProperty({ enum: ['draft', 'published', 'archived'] })
   status!: string;

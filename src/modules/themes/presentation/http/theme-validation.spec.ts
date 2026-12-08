@@ -50,4 +50,28 @@ describe('Theme HTTP input validation', () => {
       pipe.transform({ name: 'A', slug: 'a' }, { type: 'body', metatype: CreateThemeDto }),
     ).resolves.toMatchObject({ name: 'A', slug: 'a' });
   });
+
+  it('accepts ObjectId strings for image writes and nullable thumbnail/OG image fields', async () => {
+    const id = '507f1f77bcf86cd799439011';
+    for (const metatype of [CreateThemeDto, UpdateThemeDto]) {
+      const input = { name: 'A', slug: 'a', thumbnail: id, gallery: [id], seo: { ogImage: id } };
+      await expect(pipe.transform(input, { type: 'body', metatype })).resolves.toMatchObject(input);
+      const cleared = {
+        name: 'A',
+        slug: 'a',
+        thumbnail: null,
+        gallery: [],
+        seo: { ogImage: null },
+      };
+      await expect(pipe.transform(cleared, { type: 'body', metatype })).resolves.toMatchObject(
+        cleared,
+      );
+      await expect(
+        pipe.transform(
+          { ...input, thumbnail: { _id: id, url: '/image.jpg' } },
+          { type: 'body', metatype },
+        ),
+      ).rejects.toThrow();
+    }
+  });
 });

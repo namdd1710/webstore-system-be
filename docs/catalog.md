@@ -104,9 +104,50 @@ Deleted themes cannot be read by admin detail, edited, or published; admin lists
 can still inspect them with `includeDeleted=true`.
 
 Theme category/tag references must exist. `thumbnail`, `gallery`, and `seo.ogImage`
-reference image media; `fileId` references file media. JSON responses retain these
-IDs rather than populating documents. `licenseTypes`, `fileId`, `currentVersion`,
-and rating counters keep the brief's fields ready for future use.
+accept image media ObjectId strings on create/update; `fileId` references file
+media. Public list/detail/related and admin responses that return themes resolve
+the image references to the existing media response objects, including `_id`,
+`url`, `type`, `mimeType`, `size`, and filename/storage metadata. Null or missing
+thumbnail/OG image references return `null`; missing gallery media are omitted
+while preserving the remaining order. Media are fetched in one batch per theme
+result set. `fileId`, category/tag IDs, and actor IDs remain strings.
+
+For example, the seeded `GET /themes` items and `GET /themes/minimal-store`
+include these image fields (media objects abbreviated):
+
+```json
+{
+  "thumbnail": {
+    "_id": "507f1f77bcf86cd799439011",
+    "url": "https://placehold.co/1200x800/jpeg?text=Minimal%20Store",
+    "type": "image",
+    "mimeType": "image/jpeg",
+    "size": 0
+  },
+  "gallery": [
+    {
+      "_id": "507f1f77bcf86cd799439011",
+      "url": "https://placehold.co/1200x800/jpeg?text=Minimal%20Store",
+      "type": "image",
+      "mimeType": "image/jpeg",
+      "size": 0
+    }
+  ],
+  "seo": {
+    "title": "Minimal Store",
+    "ogImage": {
+      "_id": "507f1f77bcf86cd799439011",
+      "url": "https://placehold.co/1200x800/jpeg?text=Minimal%20Store",
+      "type": "image",
+      "mimeType": "image/jpeg",
+      "size": 0
+    }
+  }
+}
+```
+
+`licenseTypes`, `fileId`, `currentVersion`, and rating counters keep the brief's
+fields ready for future use.
 
 Categories use `status: active|inactive` (the brief does not enumerate category
 statuses). Public categories include active entries and sort by `order`, then
@@ -168,7 +209,9 @@ theme fields.
 Vitest runs without a database and covers list selectors and BSON casting,
 pagination, public visibility, soft-delete/publish mutation predicates,
 publication auditing/idempotency, input validation, permission slugs, and schema
-defaults/indexes. The existing B1 auth/RBAC tests remain included.
+defaults/indexes. Theme media coverage checks batched URL resolution, seeded URLs,
+null/missing references, gallery order, admin responses, and ObjectId writes.
+The existing B1 auth/RBAC tests remain included.
 
 Development validation also exercised 34 live HTTP/seed/Swagger checks against the
 configured MongoDB, including actual text search, draft/public transitions, 401/403

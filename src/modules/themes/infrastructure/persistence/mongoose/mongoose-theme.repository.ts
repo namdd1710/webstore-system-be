@@ -1,7 +1,8 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model } from 'mongoose';
+import { FilterQuery, Model, Types } from 'mongoose';
 import { Category } from '../../../../categories/infrastructure/persistence/mongoose/schemas/category.schema';
+import type { MediaRecord } from '../../../../media/domain/media';
 import { Media } from '../../../../media/infrastructure/persistence/mongoose/schemas/media.schema';
 import { ThemeRepository } from '../../../application/theme.repository';
 import type {
@@ -47,7 +48,7 @@ export class MongooseThemeRepository extends ThemeRepository {
       .sort({ isFeatured: -1, createdAt: -1 })
       .limit(limit)
       .exec();
-    return related.map((item) => this.toRecord(item));
+    return this.toRecords(related);
   }
 
   listAdmin(query: ThemeListQuery): Promise<PageResult<ThemeRecord>> {
@@ -211,7 +212,7 @@ export class MongooseThemeRepository extends ThemeRepository {
       this.themes.countDocuments(filter).exec(),
     ]);
     return {
-      items: items.map((item) => this.toRecord(item)),
+      items: await this.toRecords(items),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
@@ -234,9 +235,51 @@ export class MongooseThemeRepository extends ThemeRepository {
     }
   }
 
-  private toRecord(theme: ThemeDocument): ThemeRecord {
-    const result = theme.toObject({ flattenObjectIds: true }) as unknown as ThemeRecord;
-    return { ...result, _id: theme._id.toString() };
+  private async toRecord(theme: ThemeDocument): Promise<ThemeRecord> {
+    const [record] = await this.toRecords([theme]);
+    return record;
+  }
+
+  private async toRecords(themes: ThemeDocument[]): Promise<ThemeRecord[]> {
+    const imageIds = [
+      ...new Set(
+        themes
+          .flatMap((theme) => [theme.thumbnail, ...(theme.gallery ?? []), theme.seo?.ogImage])
+          .filter((id) => id != null)
+          .map(String),
+      ),
+    ];
+    const images = imageIds.length ? await this.media.find({ _id: { $in: imageIds } }).exec() : [];
+    const mediaById = new Map(
+      images.map((image) => {
+        const result = image.toObject({ flattenObjectIds: true }) as unknown as MediaRecord;
+        const id = image._id.toString();
+        return [id, { ...result, _id: id }];
+      }),
+    );
+    const resolve = (id: Types.ObjectId | null | undefined): MediaRecord | null =>
+      id ? (mediaById.get(id.toString()) ?? null) : null;
+
+    return themes.map((theme) => {
+      const result = theme.toObject({ flattenObjectIds: true }) as unknown as ThemeRecord;
+      return {
+        ...result,
+        _id: theme._id.toString(),
+        thumbnail: resolve(theme.thumbnail),
+        gallery: (theme.gallery ?? []).flatMap((id) => {
+          const image = resolve(id);
+          return image ? [image] : [];
+        }),
+        ...(theme.seo
+          ? {
+              seo: {
+                ...(result.seo as Record<string, unknown>),
+                ogImage: resolve(theme.seo.ogImage),
+              },
+            }
+          : {}),
+      };
+    });
   }
 
   private rethrowDuplicate(error: unknown): never {
